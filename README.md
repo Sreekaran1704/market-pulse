@@ -2,7 +2,7 @@
 
 Live job market intelligence for Data Analyst, BI Developer, Analytics Engineer, and Applied AI roles — built to answer a real question during my own job search: which roles and skills are actually in demand, right now?
 
-**Live demo:** _(add your deployed URL here once live)_
+**Live demo:** https://market-pulse-tp0p.onrender.com
 
 ## What it does
 
