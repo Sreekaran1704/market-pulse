@@ -1,0 +1,459 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .hero {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        margin-bottom: 32px;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .hero h1 {
+        font-size: 32px;
+        margin: 0 0 8px 0;
+    }
+
+    .hero p {
+        color: var(--text-muted);
+        margin: 0;
+        max-width: 560px;
+        line-height: 1.5;
+    }
+
+    .live-status {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--amber);
+        text-align: right;
+    }
+
+    .stat-strip {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 1px;
+        background: var(--border);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        margin-bottom: 28px;
+    }
+
+    .stat-cell {
+        background: var(--bg-panel);
+        box-shadow: 0 1px 3px rgba(30, 27, 22, 0.06);
+        padding: 20px;
+    }
+
+    .stat-cell .value {
+        font-family: var(--font-mono);
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--text-primary);
+    }
+
+    .stat-cell .label {
+        margin-top: 6px;
+    }
+
+    .summary-panel {
+        border-left: 3px solid var(--amber);
+        margin-bottom: 32px;
+        display: flex;
+        gap: 16px;
+    }
+
+    .summary-panel .label {
+        color: var(--amber);
+        margin-bottom: 10px;
+    }
+
+    .summary-panel p {
+        margin: 0;
+        line-height: 1.6;
+        font-size: 15px;
+    }
+
+    .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-bottom: 20px;
+    }
+
+    @media (max-width: 800px) {
+        .grid-2 {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .panel h3 {
+        margin: 0 0 4px 0;
+        font-size: 15px;
+    }
+
+    .panel .sub {
+        color: var(--text-muted);
+        box-shadow: 0 1px 3px rgba(30, 27, 22, 0.06);
+        font-size: 12px;
+        margin-bottom: 16px;
+    }
+
+    .role-filter {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+    }
+
+    .role-chip {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        padding: 6px 12px;
+        border-radius: 20px;
+        border: 1px solid var(--border);
+        background: var(--bg-panel);
+        color: var(--text-muted);
+        cursor: pointer;
+    }
+
+    .role-chip.active {
+        border-color: var(--amber);
+        color: var(--amber);
+    }
+
+    table.companies {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+    table.companies td {
+        padding: 8px 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    table.companies td.count {
+        text-align: right;
+        font-family: var(--font-mono);
+        color: var(--teal);
+    }
+
+    .empty-state {
+        color: var(--text-muted);
+        font-size: 14px;
+        padding: 20px 0;
+    }
+</style>
+
+<div class="hero">
+    <div>
+        <h1>Data & Analytics Job Market, Live</h1>
+        <p>Tracking real postings for Data Analyst, BI Developer, Analytics Engineer, and Applied AI roles across the US
+            — refreshed daily from public job data.</p>
+    </div>
+    <div class="live-status">
+        <div>● LAST UPDATED</div>
+        <div id="last-updated">{{ latest_date }}</div>
+    </div>
+</div>
+
+<div class="stat-strip">
+    <div class="stat-cell">
+        <div class="value">{{ total_active }}</div>
+        <div class="label">Active Postings Tracked</div>
+    </div>
+    <div class="stat-cell">
+        <div class="value" id="stat-median-salary">—</div>
+        <div class="label">Median Salary (Data Analyst)</div>
+    </div>
+    <div class="stat-cell">
+        <div class="value" id="stat-remote-pct">—</div>
+        <div class="label">Remote-Eligible</div>
+    </div>
+    <div class="stat-cell">
+        <div class="value" id="stat-top-skill">—</div>
+        <div class="label">Top Requested Skill</div>
+    </div>
+</div>
+
+<div class="panel summary-panel">
+    <div>
+        <div class="label">Weekly Signal</div>
+        <p id="weekly-summary-text">Loading this week's market summary…</p>
+    </div>
+</div>
+
+<div class="role-filter" id="role-filter">
+    <span class="role-chip active" data-role="">All Roles</span>
+    <span class="role-chip" data-role="Data Analyst">Data Analyst</span>
+    <span class="role-chip" data-role="Business Analyst">Business Analyst</span>
+    <span class="role-chip" data-role="Analytics Engineer">Analytics Engineer</span>
+    <span class="role-chip" data-role="BI Developer">BI Developer</span>
+    <span class="role-chip" data-role="Applied AI">Applied AI</span>
+    <span class="role-chip" data-role="Data Scientist">Data Scientist</span>
+</div>
+
+<div class="grid-2">
+    <div class="panel">
+        <h3>Hiring Velocity</h3>
+        <div class="sub">Active postings over the last 30 days, by role</div>
+        <canvas id="velocityChart" height="220"></canvas>
+    </div>
+    <div class="panel">
+        <h3>Skill Demand</h3>
+        <div class="sub">Most-mentioned skills in postings from the last 30 days</div>
+        <canvas id="skillsChart" height="220"></canvas>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="panel">
+        <h3>Salary by Role</h3>
+        <div class="sub">Median posted salary range, most recent snapshot</div>
+        <canvas id="salaryChart" height="220"></canvas>
+    </div>
+    <div class="panel">
+        <h3>Top Hiring Companies</h3>
+        <div class="sub">Most active postings right now</div>
+        <div id="companiesTable">
+            <div class="empty-state">Loading…</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const COLORS = ['#7B9E6B', '#6B93A8', '#C97B6D', '#A87BC9', '#C9A227', '#B8698A', '#4A9B8E'];
+    let selectedRoles = new Set();
+
+    function hexToRgba(hex, alpha) {
+        const h = hex.replace('#', '');
+        const r = parseInt(h.substring(0, 2), 16);
+        const g = parseInt(h.substring(2, 4), 16);
+        const b = parseInt(h.substring(4, 6), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    Chart.defaults.color = '#6B6350';
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    Chart.defaults.borderColor = '#C9BFA0';
+
+    let velocityChart, skillsChart, salaryChart;
+
+    async function fetchJSON(url) {
+        try {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(res.statusText);
+            return await res.json();
+        } catch (e) {
+            console.error('Fetch failed:', url, e);
+            return null;
+        }
+    }
+
+    async function loadWeeklySummary() {
+        const data = await fetchJSON('/api/trends/weekly-summary');
+        const el = document.getElementById('weekly-summary-text');
+        if (data && data.summary) {
+            el.textContent = data.summary;
+        } else {
+            el.textContent = 'No summary generated yet — check back after the first full week of data collection.';
+        }
+    }
+
+    async function loadStatCards() {
+        const salaryData = await fetchJSON('/api/trends/salary');
+        if (salaryData && salaryData.roles && salaryData.roles.length) {
+            const da = salaryData.roles.find(r => r.role === 'Data Analyst') || salaryData.roles[0];
+            if (da) {
+                const median = da.median_salary_max || da.median_salary_min;
+                document.getElementById('stat-median-salary').textContent = median ? `$${Math.round(median).toLocaleString()}` : '—';
+                document.getElementById('stat-remote-pct').textContent = da.remote_pct ? `${Math.round(da.remote_pct)}%` : '—';
+            }
+        }
+
+        const skillsData = await fetchJSON('/api/trends/skills?days=30');
+        if (skillsData && skillsData.skills && skillsData.skills.length) {
+            document.getElementById('stat-top-skill').textContent = skillsData.skills[0].name;
+        }
+    }
+
+    async function loadVelocityChart(roles) {
+        const data = await fetchJSON('/api/trends/hiring-velocity?days=30');
+        const ctx = document.getElementById('velocityChart');
+        if (velocityChart) velocityChart.destroy();
+
+        if (!data || !data.series || Object.keys(data.series).length === 0) {
+            ctx.parentElement.querySelector('.sub').insertAdjacentHTML('afterend', '<div class="empty-state">No trend data yet — check back after a few days of collection.</div>');
+            return;
+        }
+
+        const allRoles = Object.keys(data.series);
+        const allDates = [...new Set(allRoles.flatMap(r => (data.series[r] || []).map(d => d.date)))].sort();
+        const hasSelection = roles.size > 0;
+
+        // Non-selected lines are built first so selected lines are appended
+        // last and draw on top of them.
+        const roleMeta = allRoles
+            .map((r, i) => ({ role: r, colorIndex: i, isSelected: !hasSelection || roles.has(r) }))
+            .sort((a, b) => Number(a.isSelected) - Number(b.isSelected));
+
+        const datasets = roleMeta.map(({ role: r, colorIndex, isSelected }) => {
+            const seriesMap = Object.fromEntries((data.series[r] || []).map(d => [d.date, d.active_postings]));
+            const color = COLORS[colorIndex % COLORS.length];
+            return {
+                label: r,
+                data: allDates.map(d => seriesMap[d] ?? null),
+                borderColor: isSelected ? color : hexToRgba(color, 0.15),
+                backgroundColor: isSelected ? color : hexToRgba(color, 0.15),
+                tension: 0.3,
+                pointRadius: isSelected ? (allDates.length > 1 ? 0 : 4) : 0,
+                pointHoverRadius: 5,
+                borderWidth: isSelected ? (hasSelection ? 3 : 2) : 1,
+            };
+        });
+
+        velocityChart = new Chart(ctx, {
+            type: 'line',
+            data: { labels: allDates, datasets },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: true, labels: { font: { size: 11 } } } },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { grid: { color: '#C9BFA0' }, beginAtZero: true },
+                },
+            },
+        });
+    }
+
+    async function loadSkillsChart(roles) {
+        const params = new URLSearchParams({ days: '30' });
+        roles.forEach(r => params.append('role', r));
+        const data = await fetchJSON(`/api/trends/skills?${params.toString()}`);
+        const ctx = document.getElementById('skillsChart');
+        if (skillsChart) skillsChart.destroy();
+
+        if (!data || !data.skills || data.skills.length === 0) {
+            return;
+        }
+
+        const top = data.skills.slice(0, 10);
+        skillsChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: top.map(s => s.name),
+                datasets: [{
+                    data: top.map(s => s.posting_count),
+                    backgroundColor: '#4FB8A6',
+                    borderRadius: 4,
+                }],
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { color: '#263041' }, beginAtZero: true },
+                    y: { grid: { display: false } },
+                },
+            },
+        });
+    }
+
+    async function loadSalaryChart(roles) {
+        const data = await fetchJSON('/api/trends/salary');
+        const ctx = document.getElementById('salaryChart');
+        if (salaryChart) salaryChart.destroy();
+
+        if (!data || !data.roles || data.roles.length === 0) {
+            return;
+        }
+
+        const hasSelection = roles.size > 0;
+        const ACCENT = COLORS[0]; // matches --amber theme accent used across the dashboard
+        const HIGHLIGHT_BORDER = COLORS[2]; // matches --coral, used only to ring selected bars
+        const barColors = data.roles.map(r =>
+            !hasSelection || roles.has(r.role) ? ACCENT : hexToRgba(ACCENT, 0.25)
+        );
+        const borderColors = data.roles.map(r =>
+            hasSelection && roles.has(r.role) ? HIGHLIGHT_BORDER : 'transparent'
+        );
+
+        salaryChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: data.roles.map(r => r.role),
+                datasets: [
+                    {
+                        label: 'Median Min Salary',
+                        data: data.roles.map(r => r.median_salary_min),
+                        backgroundColor: barColors,
+                        borderColor: borderColors,
+                        borderWidth: 2,
+                        borderRadius: 4,
+                    },
+                ],
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { grid: { color: '#C9BFA0' }, beginAtZero: true },
+                },
+            },
+        });
+    }
+
+    async function loadCompanies(roles) {
+        const params = new URLSearchParams();
+        roles.forEach(r => params.append('role', r));
+        const url = params.toString() ? `/api/trends/companies?${params.toString()}` : '/api/trends/companies';
+        const data = await fetchJSON(url);
+        const container = document.getElementById('companiesTable');
+
+        if (!data || !data.companies || data.companies.length === 0) {
+            container.innerHTML = '<div class="empty-state">No company data yet.</div>';
+            return;
+        }
+
+        const rows = data.companies.map(c => `<tr><td>${c.name}</td><td class="count">${c.active_postings}</td></tr>`).join('');
+        container.innerHTML = `<table class="companies"><tbody>${rows}</tbody></table>`;
+    }
+
+    function refreshAll(roles) {
+        loadVelocityChart(roles);
+        loadSkillsChart(roles);
+        loadSalaryChart(roles);
+        loadCompanies(roles);
+    }
+
+    document.getElementById('role-filter').addEventListener('click', (e) => {
+        if (!e.target.classList.contains('role-chip')) return;
+        const role = e.target.dataset.role;
+
+        if (role === '') {
+            selectedRoles.clear();
+        } else if (selectedRoles.has(role)) {
+            selectedRoles.delete(role);
+        } else {
+            selectedRoles.add(role);
+        }
+
+        document.querySelectorAll('.role-chip').forEach(c => {
+            const r = c.dataset.role;
+            const isActive = r === '' ? selectedRoles.size === 0 : selectedRoles.has(r);
+            c.classList.toggle('active', isActive);
+        });
+
+        refreshAll(selectedRoles);
+    });
+
+    loadWeeklySummary();
+    loadStatCards();
+    refreshAll(selectedRoles);
+</script>
+{% endblock %}

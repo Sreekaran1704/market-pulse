@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Market Pulse — Data & Analytics Job Market{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg: #FAF7F2;
+            /* warm paper background, not dark navy */
+            --bg-panel: #FFFFFF;
+            /* white cards */
+            --bg-panel-raised: #F3EFE7;
+            /* slightly darker paper for nested elements */
+            --border: #E5DFD3;
+            /* soft warm border, not stark gray */
+            --text-primary: #1E1B16;
+            /* near-black warm text */
+            --text-muted: #7A7266;
+            /* warm gray for captions */
+            --amber: #7B9E6B;
+            /* keep an accent, but muted/earthy not neon */
+            --teal: #6B93A8;
+            --coral: #C97B6D;
+            --font-mono: 'JetBrains Mono', monospace;
+            --font-sans: 'Inter', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        a {
+            color: inherit;
+        }
+
+        .wrap {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        header.top {
+            border-bottom: 1px solid var(--border);
+            padding: 20px 0;
+        }
+
+        header.top .wrap {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand {
+            font-family: 'Caveat', cursive;
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--amber);
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .pulse-dot::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: var(--amber);
+            animation: pulse-ring 2s ease-out infinite;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .pulse-dot::after {
+                animation: none;
+            }
+        }
+
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(1);
+                opacity: 0.6;
+            }
+
+            100% {
+                transform: scale(3.2);
+                opacity: 0;
+            }
+        }
+
+        nav.top-nav {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            color: var(--text-muted);
+            display: flex;
+            gap: 20px;
+        }
+
+        nav.top-nav a {
+            text-decoration: none;
+        }
+
+        nav.top-nav a:hover {
+            color: var(--text-primary);
+        }
+
+        main {
+            padding: 40px 0 80px;
+        }
+
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 24px 0;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        h1,
+        h2,
+        h3 {
+            font-family: var(--font-serif);
+            font-weight: 700;
+            font-size: 22px;
+            color: var(--text-primary);
+        }
+
+        .label {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+        }
+
+        .panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 24px;
+        }
+
+        a:focus-visible,
+        button:focus-visible {
+            outline: 2px solid var(--amber);
+            outline-offset: 2px;
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body>
+    <header class="top">
+        <div class="wrap">
+            <div class="brand">
+                <span class="pulse-dot"></span>
+                MARKET PULSE
+            </div>
+            <nav class="top-nav">
+                <a href="/">Dashboard</a>
+                <a href="/about">About</a>
+                <a href="https://github.com/Sreekaran1704" target="_blank" rel="noopener">GitHub</a>
+            </nav>
+        </div>
+    </header>
+    <main>
+        <div class="wrap">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+    <footer>
+        <div class="wrap">
+            Built by Sreekaran Reddy Ramasahayam · Data refreshed daily via automated pipeline · Sources: Adzuna,
+            RemoteOK
+        </div>
+    </footer>
+</body>
+
+</html>

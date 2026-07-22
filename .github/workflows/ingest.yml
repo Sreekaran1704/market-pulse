@@ -1,0 +1,46 @@
+name: Daily Ingestion
+
+on:
+  schedule:
+    # 09:00 UTC daily = ~4am US Central. Runs the full pipeline: pull
+    # postings, aggregate snapshots, and (once a week, on Mondays)
+    # regenerate the LLM weekly summary.
+    - cron: "0 9 * * *"
+  workflow_dispatch: {}  # lets you trigger it manually from the Actions tab
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run ingestion
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+        run: python -m scripts.ingest
+
+      - name: Run aggregation
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m scripts.aggregate
+
+      - name: Generate weekly summary (Mondays only)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          if [ "$(date +%u)" = "1" ]; then
+            python -m scripts.weekly_summary
+          else
+            echo "Not Monday, skipping weekly summary"
+          fi
+

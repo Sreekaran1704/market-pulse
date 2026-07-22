@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .about h1 { font-size: 28px; margin-bottom: 8px; }
+    .about .sub { color: var(--text-muted); margin-bottom: 32px; }
+    .about h2 { font-size: 17px; margin-top: 32px; margin-bottom: 12px; }
+    .about p, .about li { line-height: 1.6; color: var(--text-primary); }
+    .about ul { padding-left: 20px; }
+    .stack-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .stack-tags span {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        background: var(--bg-panel);
+        border: 1px solid var(--border);
+        padding: 4px 10px;
+        border-radius: 6px;
+        color: var(--teal);
+    }
+</style>
+<div class="about">
+    <h1>About Market Pulse</h1>
+    <p class="sub">Why this exists, and how it works under the hood.</p>
+
+    <p>
+        Market Pulse is a live job market intelligence tool I built and deployed to track
+        real hiring trends for Data Analyst, BI Developer, Analytics Engineer, and Applied AI
+        roles. I started it to guide my own job search — instead of guessing which skills
+        and roles were actually in demand, I built a pipeline to measure it directly from
+        real postings.
+    </p>
+
+    <h2>How it works</h2>
+    <ul>
+        <li>A scheduled ingestion job pulls fresh postings daily from public job APIs (Adzuna, RemoteOK).</li>
+        <li>Each posting is classified into a role category and seniority level, and scanned for mentions of tracked skills and tools.</li>
+        <li>Daily snapshots are pre-aggregated so the dashboard stays fast as the dataset grows.</li>
+        <li>An LLM generates a short plain-English weekly recap — grounded strictly in numbers computed in Python, not invented by the model.</li>
+    </ul>
+
+    <h2>Stack</h2>
+    <div class="stack-tags">
+        <span>Python</span>
+        <span>FastAPI</span>
+        <span>PostgreSQL</span>
+        <span>SQLAlchemy</span>
+        <span>Chart.js</span>
+        <span>GitHub Actions</span>
+        <span>Docker</span>
+        <span>Groq / Llama 3.3</span>
+    </div>
+
+    <h2>Source</h2>
+    <p>Code is on <a href="https://github.com/Sreekaran1704" target="_blank" rel="noopener">GitHub</a>.</p>
+</div>
+{% endblock %}
