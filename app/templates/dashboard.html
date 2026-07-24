@@ -103,25 +103,50 @@
 
     .role-filter {
         display: flex;
-        gap: 8px;
+        gap: 10px;
         flex-wrap: wrap;
         margin-bottom: 24px;
     }
 
     .role-chip {
         font-family: var(--font-mono);
-        font-size: 12px;
-        padding: 6px 12px;
-        border-radius: 20px;
-        border: 1px solid var(--border);
+        font-size: 13px;
+        padding: 10px 16px;
+        border-radius: 8px;
+        border: 1.5px solid var(--border);
         background: var(--bg-panel);
         color: var(--text-muted);
         cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        transition: border-color 0.15s, color 0.15s;
+    }
+
+    .role-chip::before {
+        content: '';
+        display: inline-block;
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+        border-radius: 4px;
+        border: 1.5px solid var(--border);
+        background: var(--bg-panel);
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: 10px 10px;
+        transition: background-color 0.15s, border-color 0.15s;
     }
 
     .role-chip.active {
         border-color: var(--amber);
         color: var(--amber);
+    }
+
+    .role-chip.active::before {
+        background-color: var(--amber);
+        border-color: var(--amber);
+        background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M3 8.5l3 3 7-7'/%3e%3c/svg%3e");
     }
 
     table.companies {
@@ -309,8 +334,11 @@
                 borderColor: isSelected ? color : hexToRgba(color, 0.15),
                 backgroundColor: isSelected ? color : hexToRgba(color, 0.15),
                 tension: 0.3,
-                pointRadius: isSelected ? (allDates.length > 1 ? 0 : 4) : 0,
-                pointHoverRadius: 5,
+                pointRadius: isSelected ? 5 : 0,
+                pointHoverRadius: 8,
+                pointBackgroundColor: isSelected ? color : hexToRgba(color, 0.15),
+                pointBorderColor: isSelected ? '#FFFFFF' : hexToRgba(color, 0.15),
+                pointBorderWidth: isSelected ? 2 : 0,
                 borderWidth: isSelected ? (hasSelection ? 3 : 2) : 1,
             };
         });
