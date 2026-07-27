@@ -36,11 +36,71 @@ docker compose exec web python -m scripts.aggregate
 docker compose exec web python -m scripts.weekly_summary
 ```
 
+## MCP server
+
+The same analytics that power the dashboard are also exposed as an [MCP](https://modelcontextprotocol.io) server (`app/mcp_server.py`), so any MCP-compatible AI client (e.g. Claude Desktop) can query the job market data directly in conversation. It reuses the exact query functions in `app/queries.py` that back the `/api/trends/*` routes — no duplicated logic — and opens/closes its own DB session per tool call.
+
+Tools exposed:
+
+- `get_salary_trends(role)` — latest median salary range per role + week-over-week change
+- `get_skill_demand(role, days)` — most-mentioned skills in recent postings
+- `get_hiring_velocity(days)` — daily active/new postings per role over time
+- `get_top_companies(role, limit)` — companies with the most active postings
+- `get_weekly_summary()` — latest LLM-generated weekly market recap
+
+Run it directly (stdio transport):
+
+```bash
+python -m app.mcp_server
+```
+
+To try it locally with Claude Desktop, add it to `claude_desktop_config.json` (Settings → Developer → Edit Config), pointing at this repo's Python and a `DATABASE_URL` that's reachable from wherever Claude Desktop runs the process:
+
+```json
+{
+  "mcpServers": {
+    "market-pulse": {
+      "command": "/path/to/market-pulse/venv/bin/python",
+      "args": ["-m", "app.mcp_server"],
+      "cwd": "/path/to/market-pulse",
+      "env": {
+        "DATABASE_URL": "postgresql://postgres:postgres@localhost:5432/market_pulse"
+      }
+    }
+  }
+}
+```
+
+Restart Claude Desktop and the tools above will show up as available in a new conversation.
+
+### Remote access (streamable HTTP)
+
+The same tools are also reachable remotely, over HTTP, at `https://market-pulse-tp0p.onrender.com/mcp` — no local Python setup needed. This is the same FastAPI app already deployed on Render (`app/main.py`), with the MCP server mounted at `/mcp` alongside the dashboard.
+
+It's protected by a bearer token: requests need `Authorization: Bearer <MCP_API_KEY>`, checked against the `MCP_API_KEY` env var set on the Render service. Requests without a valid token get `401`. It's also rate-limited to 30 requests/minute per IP — further requests get `429` until the window rolls over.
+
+To add it to Claude Desktop as a remote MCP server, use the client's HTTP transport config shape (`url` + `headers`, not `command`/`args`):
+
+```json
+{
+  "mcpServers": {
+    "market-pulse-remote": {
+      "url": "https://market-pulse-tp0p.onrender.com/mcp",
+      "headers": {
+        "Authorization": "Bearer <your-token>"
+      }
+    }
+  }
+}
+```
+
+Swap in your own token. Exact field names can vary slightly by MCP client version — check your client's docs for its current remote-server config shape if this doesn't connect.
+
 ## Deployment (Railway or Render)
 
 1. Create a new project, attach a PostgreSQL database — the platform sets `DATABASE_URL` automatically.
 2. Deploy this repo as a Docker service (Dockerfile is at the repo root).
-3. Set env vars: `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `GROQ_API_KEY` (optional).
+3. Set env vars: `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `GROQ_API_KEY` (optional), and `MCP_API_KEY` (required for the remote `/mcp` endpoint — see [Remote access](#remote-access-streamable-http) above; not needed by the ingestion pipeline, so it doesn't go in step 4 below).
 4. In GitHub repo settings → Secrets → Actions, add `DATABASE_URL`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `GROQ_API_KEY` so the daily ingestion workflow (`.github/workflows/ingest.yml`) can write to the same production database.
 5. Trigger the "Daily Ingestion" workflow manually once (Actions tab → Run workflow) to seed initial data instead of waiting for the next scheduled run.
 
@@ -51,6 +111,8 @@ app/
   main.py          FastAPI app entry point
   models.py        SQLAlchemy schema
   database.py      DB session management
+  queries.py       Shared analytics query functions (used by routers + MCP server)
+  mcp_server.py    MCP server exposing the same analytics as tools
   taxonomy.py      Skill/role classification logic
   sources/         API clients (Adzuna, RemoteOK)
   routers/         API + page routes
