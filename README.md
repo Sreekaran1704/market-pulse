@@ -61,10 +61,10 @@ To try it locally with Claude Desktop, add it to `claude_desktop_config.json` (S
   "mcpServers": {
     "market-pulse": {
       "command": "/path/to/market-pulse/venv/bin/python",
-      "args": ["-m", "app.mcp_server"],
-      "cwd": "/path/to/market-pulse",
+      "args": ["/path/to/market-pulse/app/mcp_server.py"],
       "env": {
-        "DATABASE_URL": "postgresql://postgres:postgres@localhost:5432/market_pulse"
+        "DATABASE_URL": "postgresql://postgres:postgres@localhost:5432/market_pulse",
+        "PYTHONPATH": "/path/to/market-pulse"
       }
     }
   }
@@ -79,22 +79,28 @@ The same tools are also reachable remotely, over HTTP, at `https://market-pulse-
 
 It's protected by a bearer token: requests need `Authorization: Bearer <MCP_API_KEY>`, checked against the `MCP_API_KEY` env var set on the Render service. Requests without a valid token get `401`. It's also rate-limited to 30 requests/minute per IP — further requests get `429` until the window rolls over.
 
-To add it to Claude Desktop as a remote MCP server, use the client's HTTP transport config shape (`url` + `headers`, not `command`/`args`):
+Claude Desktop can't connect to this directly with a plain `url` + `headers` entry: its config file only validates stdio-style server entries (`command`/`args`), and a bare `url` field gets silently dropped. Its Settings → Connectors UI does support remote servers, but only OAuth-based ones — this server isn't one, since it uses static bearer-token auth rather than running its own OAuth authorization server.
+
+The working approach is [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), a community stdio↔HTTP bridge: it looks like a normal local stdio server to Claude Desktop, but proxies requests to the remote HTTP endpoint with your bearer token attached. Requires Node/npx (`brew install node` if you don't have it):
 
 ```json
 {
   "mcpServers": {
     "market-pulse-remote": {
-      "url": "https://market-pulse-tp0p.onrender.com/mcp",
-      "headers": {
-        "Authorization": "Bearer <your-token>"
-      }
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://market-pulse-tp0p.onrender.com/mcp",
+        "--header",
+        "Authorization: Bearer <your-token>"
+      ]
     }
   }
 }
 ```
 
-Swap in your own token. Exact field names can vary slightly by MCP client version — check your client's docs for its current remote-server config shape if this doesn't connect.
+Swap in your own token.
 
 ## Deployment (Railway or Render)
 
