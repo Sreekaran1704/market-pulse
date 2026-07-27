@@ -167,10 +167,25 @@ def http_app() -> ASGIApp:
     itself mounted under /mcp in app/main.py — leaving the SDK's own "/mcp"
     default would make the reachable path /mcp/mcp.
 
+    stateless_http is set to True so each request gets its own transport
+    instead of sharing one mutable transport per Mcp-Session-Id. Without
+    this, mcp==1.9.4's StreamableHTTPSessionManager mishandles concurrent
+    requests on the same session — e.g. a client that fires tools/list,
+    prompts/list, and resources/list back-to-back right after initialize
+    (as mcp-remote and Claude Desktop do) gets spurious -32602 "invalid
+    params" errors, because it's actually a jumbled JSON-RPC message rather
+    than a real params problem. Reproduced locally against a bare FastMCP
+    app with no auth/rate-limit wrapping, so it's an upstream concurrency
+    bug, not something in our middleware — stateless mode sidesteps it.
+    We don't need session-scoped state, server-initiated pushes, or
+    resumability for these read-only query tools, so stateless is a clean
+    fit, not a workaround with a downside here.
+
     Rate limiting wraps auth (outermost), so a flood of unauthenticated
     requests gets rate-limited by IP before any token comparison happens.
     """
     mcp.settings.streamable_http_path = "/"
+    mcp.settings.stateless_http = True
     app: ASGIApp = mcp.streamable_http_app()
     app = BearerAuthMiddleware(app, token=os.getenv("MCP_API_KEY"))
     app = RateLimitMiddleware(app)
