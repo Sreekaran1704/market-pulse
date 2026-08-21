@@ -13,7 +13,7 @@ Two things get pruned, on different clocks:
   we can't judge their age.
 - weekly_summary: only the most recent week's recap is ever read (see
   queries.latest_weekly_summary / GET /api/trends/weekly-summary), so once a
-  summary's week has passed it's dead weight — pruned after 7 days.
+  summary's week has passed it's dead weight — pruned after 14 days.
 
 daily_snapshot is untouched — it's the small pre-aggregated rollup the
 dashboard's historical trend charts read from, and stays cheap even as it
@@ -34,7 +34,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 logger = logging.getLogger(__name__)
 
 POSTING_RETENTION_DAYS = 30
-WEEKLY_SUMMARY_RETENTION_DAYS = 7
+WEEKLY_SUMMARY_RETENTION_DAYS = 14
 
 
 def prune_postings(db, retention_days: int = POSTING_RETENTION_DAYS):
