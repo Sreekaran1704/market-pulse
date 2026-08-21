@@ -102,12 +102,14 @@ The working approach is [`mcp-remote`](https://www.npmjs.com/package/mcp-remote)
 
 Swap in your own token.
 
-## Deployment (Railway or Render)
+## Deployment (Render app + Neon Postgres)
 
-1. Create a new project, attach a PostgreSQL database — the platform sets `DATABASE_URL` automatically.
-2. Deploy this repo as a Docker service (Dockerfile is at the repo root).
-3. Set env vars: `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `GROQ_API_KEY` (optional), and `MCP_API_KEY` (required for the remote `/mcp` endpoint — see [Remote access](#remote-access-streamable-http) above; not needed by the ingestion pipeline, so it doesn't go in step 4 below).
-4. In GitHub repo settings → Secrets → Actions, add `DATABASE_URL`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `GROQ_API_KEY` so the daily ingestion workflow (`.github/workflows/ingest.yml`) can write to the same production database.
+Database is [Neon](https://neon.tech) (Postgres), not the deploy platform's own database — Render's free Postgres tier expires 30 days after creation, so we host the app on Render but keep the actual data on Neon's free tier instead.
+
+1. Create a Neon project (`neonctl init` or the console) and grab its connection string — this is your `DATABASE_URL`.
+2. Deploy this repo as a Docker service on Render or Railway (Dockerfile is at the repo root).
+3. Set env vars on that service: `DATABASE_URL` (the Neon connection string), `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `GROQ_API_KEY` (optional), and `MCP_API_KEY` (required for the remote `/mcp` endpoint — see [Remote access](#remote-access-streamable-http) above; not needed by the ingestion pipeline, so it doesn't go in step 4 below).
+4. In GitHub repo settings → Secrets → Actions, add the same `DATABASE_URL` (Neon), `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `GROQ_API_KEY` so the daily ingestion workflow (`.github/workflows/ingest.yml`) writes to the same Neon database the app reads from.
 5. Trigger the "Daily Ingestion" workflow manually once (Actions tab → Run workflow) to seed initial data instead of waiting for the next scheduled run.
 
 ## Project structure
