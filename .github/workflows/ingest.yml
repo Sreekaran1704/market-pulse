@@ -33,6 +33,11 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m scripts.aggregate
 
+      - name: Prune postings older than 30 days
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m scripts.prune_old_data
+
       - name: Generate weekly summary (Mondays only)
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
